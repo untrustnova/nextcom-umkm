@@ -6,19 +6,27 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), da
 
 ## [Unreleased]
 
-### Added
-
-- Dukungan deploy Vercel serverless via `api/index.php`, `vercel.json` (`vercel-php@0.9.0`), `.vercelignore`, dan `trustProxies(at: '*')` di `bootstrap/app.php`.
-- `Dockerfile.singleimg` (single-stage all-in-one PHP 8.5 + Composer + Node + Nginx + Supervisor) sebagai alternatif dari multi-stage `Dockerfile`.
-
-### Fixed
-
-- Memperbaiki kegagalan build Vercel (`php: command not found` pada `@laravel/vite-plugin-wayfinder`) dengan meng-commit output Wayfinder (`resources/js/actions`, `resources/js/routes`, `resources/js/wayfinder`), mengabaikannya dari `fmt.ignorePatterns`, serta melewati plugin Wayfinder di `vite.config.ts` ketika `VERCEL=1`.
-
 ### Planned
 
 - Dukungan pengembangan ke mode multi-halaman (halaman detail layanan & portofolio terpisah) jika dibutuhkan.
 - Opsi CRUD dinamis tambahan untuk daftar layanan, portofolio, dan testimoni dari dashboard admin.
+
+## [1.1.0] - 2026-12-22
+
+### Added
+
+- Dukungan deploy Vercel serverless via `api/index.php`, `vercel.json` (`vercel-php@0.9.0`), `.vercelignore`, dan `trustProxies(at: '*')` di `bootstrap/app.php`.
+- `Dockerfile.singleimg` (single-stage all-in-one PHP 8.5 + Composer + Node + Nginx + Supervisor) sebagai alternatif dari multi-stage `Dockerfile`.
+- `AdminUserSeeder` idempotent (`database/seeders/AdminUserSeeder.php`) yang dihubungkan ke `DatabaseSeeder` untuk membuat akun admin terverifikasi (`email_verified_at` terisi otomatis lewat `forceFill()`), lengkap dengan pengujian Pest di `tests/Feature/AdminUserSeederTest.php`.
+
+### Changed
+
+- Mengubah `search_path` koneksi PostgreSQL (`pgsql`) di `config/database.php` dari `public` menjadi `laravel` agar tabel aplikasi terpisah dari schema publik Supabase Data API.
+- Mengganti seeding default `test@example.com` di `DatabaseSeeder` dengan `AdminUserSeeder::class` agar proses `php artisan db:seed` aman dijalankan berulang.
+
+### Fixed
+
+- Memperbaiki kegagalan build Vercel (`php: command not found` pada `@laravel/vite-plugin-wayfinder`) dengan meng-commit output Wayfinder (`resources/js/actions`, `resources/js/routes`, `resources/js/wayfinder`), mengabaikannya dari `fmt.ignorePatterns`, serta melewati plugin Wayfinder di `vite.config.ts` ketika `VERCEL=1`.
 
 ## [1.0.0] - 2026-12-22
 

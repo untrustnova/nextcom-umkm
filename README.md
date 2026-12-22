@@ -70,6 +70,8 @@
 │   │       └── UpdateHeroSettingRequest.php
 │   ├── Models/HeroSetting.php
 │   └── Providers/AppServiceProvider.php    # Notifikasi email verifikasi & reset ID/EN
+├── database/
+│   └── seeders/AdminUserSeeder.php         # Seeder akun admin terverifikasi (idempotent)
 ├── docker/
 │   ├── entrypoint.sh                       # Init storage, symlink, sqlite, migrate, cache
 │   ├── nginx/default.conf                  # Front controller, limit 10M, /.well-known
@@ -128,11 +130,14 @@
 
     > Perintah `composer setup` menjalankan `composer install`, menyalin `.env.example` ke `.env`, membuat `APP_KEY`, menjalankan migrasi database, menginstall dependency npm, dan membangun asset Vite.
 
-3. **Hubungkan symlink storage untuk upload foto hero**
+3. **Hubungkan symlink storage & jalankan seeder admin**
 
     ```bash
     php artisan storage:link
+    php artisan db:seed
     ```
+
+    > Untuk PostgreSQL/Supabase (`search_path => 'laravel'` di `config/database.php`), pastikan schema `laravel` sudah dibuat (`CREATE SCHEMA IF NOT EXISTS laravel;`) sebelum menjalankan migrasi dan seeder.
 
 4. **Jalankan Mailpit** _(di terminal terpisah, untuk testing email verifikasi)_
 
@@ -216,7 +221,7 @@ Repositori ini sudah menyertakan [api/index.php](api/index.php), [vercel.json](v
 2. Tambahkan **Environment Variables** wajib di **Project Settings → Environment Variables**:
     - `APP_KEY` _(generate lokal dengan `php artisan key:generate --show`)_
     - `APP_URL` _(URL deployment Vercel Anda, mis. `https://nama-proyek.vercel.app`)_
-    - `DB_CONNECTION` & `DB_*` _(gunakan database eksternal seperti PostgreSQL Neon/Supabase atau MySQL, lalu jalankan migrasi)_
+    - `DB_CONNECTION=pgsql`, `DB_URL`, & `DB_SSLMODE=require` _(gunakan PostgreSQL eksternal seperti Supabase/Neon — buat schema `laravel` terlebih dahulu karena `config/database.php` memakai `search_path => 'laravel'`, lalu gunakan Session/Transaction Pooler untuk kompatibilitas IPv4)_
     - `FILESYSTEM_DISK=s3` + kredensial S3/R2 _(agar foto hero yang diunggah bersifat permanen)_
     - `MAIL_*` _(disarankan API HTTPS seperti Resend/Postmark)_
 3. Klik **Deploy**.
