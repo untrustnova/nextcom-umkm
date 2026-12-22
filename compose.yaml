@@ -1,0 +1,110 @@
+services:
+    app:
+        build:
+            context: .
+            dockerfile: Dockerfile
+        container_name: company-profile-app
+        restart: unless-stopped
+        ports:
+            - '${APP_PORT:-8000}:80'
+        env_file:
+            - path: .env
+              required: false
+        environment:
+            APP_ENV: ${APP_ENV:-local}
+            APP_URL: ${APP_URL:-http://localhost:8000}
+            RUN_MIGRATIONS: 'true'
+            DB_CONNECTION: ${DB_CONNECTION:-sqlite}
+            DB_DATABASE: ${DB_DATABASE:-/var/www/html/database/sqlite/database.sqlite}
+            MAIL_MAILER: ${MAIL_MAILER:-smtp}
+            MAIL_SCHEME: ${MAIL_SCHEME:-null}
+            MAIL_HOST: ${MAIL_HOST:-mailpit}
+            MAIL_PORT: ${MAIL_PORT:-1025}
+            MAIL_USERNAME: ${MAIL_USERNAME:-null}
+            MAIL_PASSWORD: ${MAIL_PASSWORD:-null}
+        volumes:
+            - app_storage:/var/www/html/storage/app/public
+            - app_database:/var/www/html/database/sqlite
+        depends_on:
+            - mailpit
+        healthcheck:
+            test: ['CMD', 'curl', '-fsS', 'http://127.0.0.1/up']
+            interval: 30s
+            timeout: 5s
+            retries: 3
+            start_period: 25s
+
+    mailpit:
+        image: axllent/mailpit:latest
+        container_name: company-profile-mailpit
+        restart: unless-stopped
+        ports:
+            - '${MAILPIT_SMTP_PORT:-1025}:1025'
+            - '${MAILPIT_UI_PORT:-8025}:8025'
+
+    queue:
+        build:
+            context: .
+            dockerfile: Dockerfile
+        container_name: company-profile-queue
+        profiles: ['queue']
+        restart: unless-stopped
+        env_file:
+            - path: .env
+              required: false
+        environment:
+            RUN_MIGRATIONS: 'false'
+            DB_CONNECTION: ${DB_CONNECTION:-sqlite}
+            DB_DATABASE: ${DB_DATABASE:-/var/www/html/database/sqlite/database.sqlite}
+            MAIL_MAILER: ${MAIL_MAILER:-smtp}
+            MAIL_SCHEME: ${MAIL_SCHEME:-null}
+            MAIL_HOST: ${MAIL_HOST:-mailpit}
+            MAIL_PORT: ${MAIL_PORT:-1025}
+        volumes:
+            - app_storage:/var/www/html/storage/app/public
+            - app_database:/var/www/html/database/sqlite
+        command:
+            [
+                'php',
+                'artisan',
+                'queue:work',
+                '--sleep=3',
+                '--tries=3',
+                '--timeout=90',
+            ]
+        depends_on:
+            app:
+                condition: service_healthy
+
+    mysql:
+        image: mysql:8.4
+        container_name: company-profile-mysql
+        profiles: ['mysql']
+        restart: unless-stopped
+        environment:
+            MYSQL_DATABASE: ${DB_DATABASE:-company_profile}
+            MYSQL_USER: ${DB_USERNAME:-laravel}
+            MYSQL_PASSWORD: ${DB_PASSWORD:-secret}
+            MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootsecret}
+        ports:
+            - '${FORWARD_DB_PORT:-3306}:3306'
+        volumes:
+            - mysql_data:/var/lib/mysql
+        healthcheck:
+            test:
+                [
+                    'CMD',
+                    'mysqladmin',
+                    'ping',
+                    '-h',
+                    'localhost',
+                    '-p${DB_ROOT_PASSWORD:-rootsecret}',
+                ]
+            interval: 10s
+            timeout: 5s
+            retries: 5
+
+volumes:
+    app_storage:
+    app_database:
+    mysql_data:
