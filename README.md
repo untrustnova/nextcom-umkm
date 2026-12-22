@@ -224,7 +224,7 @@ Repositori ini sudah menyertakan [api/index.php](api/index.php), [vercel.json](v
 > [!IMPORTANT]
 > Filesystem serverless Vercel bersifat **read-only kecuali `/tmp`**, sehingga SQLite lokal dan upload `public/storage` tidak bertahan antar-invocation. Cache Laravel (`APP_*_CACHE`, `VIEW_COMPILED_PATH`) sudah diarahkan ke `/tmp` dengan `CACHE_STORE=array`, `SESSION_DRIVER=cookie`, dan `LOG_CHANNEL=stderr`.
 >
-> **Catatan Wayfinder:** Karena `@laravel/vite-plugin-wayfinder` memanggil `php artisan wayfinder:generate` saat `npm run build`, pastikan binary `php` tersedia pada tahap build Vercel (atau deploy memakai container `Dockerfile` / `Dockerfile.singleimg` bila environment build Node Vercel tidak menyertakan PHP).
+> **Catatan Wayfinder:** Output TypeScript Wayfinder (`resources/js/actions`, `resources/js/routes`, dan `resources/js/wayfinder`) sudah di-commit ke Git, dan `vite.config.ts` otomatis melewati plugin Wayfinder saat `VERCEL=1` sehingga build Vercel tidak membutuhkan binary `php`. Jika Anda menambah atau mengubah route Laravel di lokal, jalankan `php artisan wayfinder:generate --with-form` (atau `npm run build` lokal) lalu commit ulang perubahannya sebelum push.
 
 ---
 
