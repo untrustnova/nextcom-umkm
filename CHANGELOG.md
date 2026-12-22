@@ -6,6 +6,11 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), da
 
 ## [Unreleased]
 
+### Added
+
+- Dukungan deploy Vercel serverless via `api/index.php`, `vercel.json` (`vercel-php@0.9.0`), `.vercelignore`, dan `trustProxies(at: '*')` di `bootstrap/app.php`.
+- `Dockerfile.singleimg` (single-stage all-in-one PHP 8.5 + Composer + Node + Nginx + Supervisor) sebagai alternatif dari multi-stage `Dockerfile`.
+
 ### Planned
 
 - Dukungan pengembangan ke mode multi-halaman (halaman detail layanan & portofolio terpisah) jika dibutuhkan.

@@ -18,6 +18,7 @@
 - [Struktur File Penting](#struktur-file-penting)
 - [Instalasi Lokal](#instalasi-lokal)
 - [Menjalankan dengan Docker](#menjalankan-dengan-docker)
+- [Deploy ke Vercel](#deploy-ke-vercel)
 - [Konfigurasi Mailer](#konfigurasi-mailer)
 - [Panduan Kustomisasi Cepat](#panduan-kustomisasi-cepat)
 - [Pengujian & Kualitas Kode](#pengujian--kualitas-kode)
@@ -92,7 +93,11 @@
 │   ├── tests.yml                           # CI: lint, typecheck, test, docker build check
 │   └── cd.yml                              # CD: build & push image ke ghcr.io
 ├── compose.yaml                            # app + mailpit (+ profil queue & mysql)
-└── Dockerfile                              # Multi-stage build (vendor, assets, runtime)
+├── Dockerfile                              # Multi-stage build (vendor, assets, runtime)
+├── Dockerfile.singleimg                    # Single-stage all-in-one build
+├── api/index.php                           # Entrypoint serverless Vercel
+├── vercel.json                             # Konfigurasi routing & runtime vercel-php@0.9.0
+└── .vercelignore
 ```
 
 ---
@@ -190,6 +195,36 @@ docker compose --profile queue --profile mysql up -d --build
 ```
 
 </details>
+
+<details>
+<summary><strong>Build dengan versi single-image (<code>Dockerfile.singleimg</code>)</strong></summary>
+
+```bash
+docker build -f Dockerfile.singleimg -t nextcom-umkm:single .
+docker run --rm -p 8000:80 --env-file .env nextcom-umkm:single
+```
+
+</details>
+
+---
+
+## Deploy ke Vercel
+
+Repositori ini sudah menyertakan [api/index.php](api/index.php), [vercel.json](vercel.json) (`vercel-php@0.9.0` untuk PHP `8.5`), `.vercelignore`, dan `trustProxies(at: '*')` di [bootstrap/app.php](bootstrap/app.php).
+
+1. Import repositori `untrustnova/nextcom-umkm` ke Vercel.
+2. Tambahkan **Environment Variables** wajib di **Project Settings → Environment Variables**:
+    - `APP_KEY` _(generate lokal dengan `php artisan key:generate --show`)_
+    - `APP_URL` _(URL deployment Vercel Anda, mis. `https://nama-proyek.vercel.app`)_
+    - `DB_CONNECTION` & `DB_*` _(gunakan database eksternal seperti PostgreSQL Neon/Supabase atau MySQL, lalu jalankan migrasi)_
+    - `FILESYSTEM_DISK=s3` + kredensial S3/R2 _(agar foto hero yang diunggah bersifat permanen)_
+    - `MAIL_*` _(disarankan API HTTPS seperti Resend/Postmark)_
+3. Klik **Deploy**.
+
+> [!IMPORTANT]
+> Filesystem serverless Vercel bersifat **read-only kecuali `/tmp`**, sehingga SQLite lokal dan upload `public/storage` tidak bertahan antar-invocation. Cache Laravel (`APP_*_CACHE`, `VIEW_COMPILED_PATH`) sudah diarahkan ke `/tmp` dengan `CACHE_STORE=array`, `SESSION_DRIVER=cookie`, dan `LOG_CHANNEL=stderr`.
+>
+> **Catatan Wayfinder:** Karena `@laravel/vite-plugin-wayfinder` memanggil `php artisan wayfinder:generate` saat `npm run build`, pastikan binary `php` tersedia pada tahap build Vercel (atau deploy memakai container `Dockerfile` / `Dockerfile.singleimg` bila environment build Node Vercel tidak menyertakan PHP).
 
 ---
 
